@@ -1,16 +1,20 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "dev": "nodemon src/server.js"
+    "dev": "nodemon src/server.js",
+    "db:init": "node src/config/initDb.js",
+    "test": "node tests/api.test.js"
   },
   "author": "",
   "license": "ISC",
-  "description": "",
+  "description": "MetricsPulse backend API",
   "dependencies": {
+    "@google/genai": "^2.32.0",
     "argon2": "^0.45.1",
+    "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.3",

@@ -1,0 +1,16 @@
+CREATE TYPE alert_type AS ENUM ('error_rate', 'p95_latency');
+
+CREATE TABLE alerts (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    project_id UUID NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    name VARCHAR(255) NOT NULL,
+    type alert_type NOT NULL,
+    threshold NUMERIC NOT NULL
+        CHECK(threshold > 0),
+    time_window INTERVAL NOT NULL
+        CHECK (time_window > INTERVAL '0 seconds'),
+    enabled BOOLEAN NOT NULL DEFAULT true
+    
+);
+
+SELECT * FROM alerts;
