@@ -1,5 +1,6 @@
 const express = require("express");
 const cors = require("cors");
+const { initDb } = require('./config/initDb');
 const authRoutes = require('./routes/auth.routes');
 const projectRoutes = require('./routes/project.routes');
 const apiKeyRoutes = require('./routes/apiKey.routes');
@@ -32,6 +33,39 @@ app.use(cors({
 
 app.use(express.json({ limit: "1mb" }));
 
+app.get("/health", (req, res) => {
+    res.status(200).json({
+        status: "OK",
+        databaseConfigured: Boolean(process.env.DATABASE_URL),
+        timestamp: new Date().toISOString()
+    });
+});
+
+// Lazily ensure schema exists on serverless cold starts when DATABASE_URL is configured
+let dbInitPromise = null;
+app.use(async (req, res, next) => {
+    if (!process.env.DATABASE_URL) {
+        return res.status(503).json({
+            message: "Database not configured. Set DATABASE_URL in environment variables."
+        });
+    }
+    if (!dbInitPromise) {
+        dbInitPromise = initDb().catch((err) => {
+            console.error("Database initialization failed:", err.message);
+            dbInitPromise = null;
+            throw err;
+        });
+    }
+    try {
+        await dbInitPromise;
+        return next();
+    } catch (err) {
+        return res.status(500).json({
+            message: "Database connection failed: " + err.message
+        });
+    }
+});
+
 // Authentication & Core Resources
 app.use('/api/auth', authRoutes);
 app.use('/api/projects', projectRoutes);
@@ -47,12 +81,5 @@ app.use('/api/v1', eventRoutes);
 app.use('/api/v1', analyticsRoute);
 app.use('/api/v1', alertRoute);
 app.use('/api/v1', incidentRoute);
-
-app.get("/health", (req, res) => {
-    res.status(200).json({
-        status: "OK",
-        timestamp: new Date().toISOString()
-    });
-});
 
 module.exports = app;
