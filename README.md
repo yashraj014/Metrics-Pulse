@@ -1,60 +1,94 @@
-# MetricsPulse — API Observability & AI Incident Vault
+# MetricsPulse
 
-MetricsPulse is a full-stack API monitoring, statistical anomaly detection, and incident postmortem platform built with **Node.js + Express**, **PostgreSQL**, **React 19**, and **Gemini AI** (with a deterministic fallback when no AI key is configured).
+API observability, latency analytics, anomaly detection, and incident management platform built with Node.js, Express, PostgreSQL, and React.
 
 ---
 
-## How It Works (Interview Walkthrough)
+## Overview
 
-If you are explaining MetricsPulse in a technical interview, you can break it down into **five clear steps**:
+MetricsPulse ingests HTTP telemetry (`method`, `endpoint`, `status_code`, `response_time_ms`, `environment`) from backend services via project-scoped API keys, computes real-time latency percentiles and error rates in PostgreSQL, detects statistical regressions against rolling baselines, and manages incidents through acknowledgement, resolution, and root-cause analysis.
 
-1. **Layered Backend (`routes -> controllers -> services -> repositories`)**:
-   - **Routes** map HTTP paths and attach auth middleware (`authenticateUser` for dashboard JWTs, `authenticateApiKey` for external ingestion).
-   - **Controllers** parse request params/query/body and return HTTP status codes.
-   - **Services** hold business rules (date validation, statistical anomaly detection, AI prompt grounding).
-   - **Repositories** run parameterized PostgreSQL queries (`$1, $2, ...`) to prevent SQL injection.
+```
+External Services ──(POST /api/v1/ingest, Bearer mp_live_...)──▶ Express API ──▶ PostgreSQL
+                                                                      │
+React Dashboard ◀────────────(JWT Auth / REST API)────────────────────┘
+                                                                      │
+                                                          Gemini 2.5 Flash (optional)
+```
 
-2. **Two Separate Auth Paths**:
-   - **Dashboard Users**: Argon2 password hashing + 7-day JWT (`Authorization: Bearer <jwt>`). Every project-scoped route enforces ownership (`WHERE id = $1 AND user_id = $2`).
-   - **External Services**: API keys formatted as `mp_live_<hex>`. The raw key is shown once at creation; only its **SHA-256 hash** is stored in `api_keys`.
+---
 
-3. **Event Ingestion & PostgreSQL Analytics**:
-   - External apps send `POST /api/v1/ingest` (or you can simulate live traffic directly from the UI via `POST /api/projects/:projectId/events/simulate`).
-   - Analytics queries calculate **P50, P95, and P99 latencies** directly inside PostgreSQL using `PERCENTILE_CONT(...) WITHIN GROUP (ORDER BY response_time_ms)` and dynamically bucket timeseries charts by `minute`, `hour`, or `day`.
+## Features
 
-4. **Statistical Anomaly Detection & Alert Rules**:
-   - Every 60 seconds (or on demand via **Detect Anomalies**), the backend compares the **last 15 minutes** of each endpoint against its **24-hour rolling baseline**:
-     - **Latency Spike**: P95 > 2x baseline (and >= 300ms).
-     - **Error Surge**: Error rate >= 15% and +10% above baseline.
-     - **Traffic Spike**: > 3x historical 15-minute volume.
-   - Users can also configure custom threshold **Alert Rules** (`error_rate` or `p95_latency`). Duplicate open incidents for the same endpoint + metric are automatically suppressed.
-
-5. **Evidence-Grounded AI (`Ask MetricsPulse` & Incident Postmortem)**:
-   - **Natural Language Analytics**: Instead of letting an LLM write raw SQL (which is unsafe), the backend classifies the question into one of **6 approved read-only intents**, runs the parameterized PostgreSQL query, and summarizes the real returned numbers.
-   - **Deterministic Fallback**: If `GEMINI_API_KEY` is omitted or unavailable, a rule-based analyzer generates grounded summaries and hypotheses automatically.
+- **Project Multi-Tenancy**: User-isolated workspaces enforced at the SQL layer (`WHERE id = $1 AND user_id = $2`).
+- **API Key Authentication**: Generates `mp_live_<hex>` tokens; displays raw keys once and stores only SHA-256 hashes with `last_used_at` tracking and revocation support.
+- **Event Ingestion & Filtering**: Validates `camelCase` and `snake_case` payloads, supports environment tagging, and provides searchable, paginated event logs.
+- **PostgreSQL Analytics Engine**: Computes `P50`, `P95`, and `P99` response times natively via `PERCENTILE_CONT`, along with environment breakdowns and adaptive timeseries bucketing (`minute`, `hour`, `day`).
+- **Anomaly Detection & Alert Rules**:
+  - Background monitor (60s interval) and on-demand scans compare the last 15 minutes against a 24-hour rolling baseline for P95 latency spikes, error surges, and traffic spikes.
+  - Configurable per-project alert rules (`error_rate`, `p95_latency`) with enable/pause controls and duplicate incident suppression.
+- **Incident Lifecycle & AI Investigation**:
+  - Tracks incidents through `open` → `acknowledged` → `resolved` with immutable telemetry snapshots.
+  - Generates structured postmortems and answers natural-language analytics queries (`Ask MetricsPulse`) via whitelisted read-only SQL operations, with an automatic deterministic fallback when `GEMINI_API_KEY` is omitted.
 
 ---
 
 ## Tech Stack
 
-- **Backend**: Node.js 22, Express 5, PostgreSQL (`pg`), Argon2, JWT, `@google/genai`
-- **Frontend**: React 19, Vite, Tailwind CSS v4, Recharts, Axios
-- **UI Design**: Minimal Obsidian-inspired dark workspace (`#0d0e12` canvas, `#161820` surfaces, `#8b5cf6` violet accent, tabular monospace metrics)
+| Layer | Technologies |
+|---|---|
+| **Backend** | Node.js 22, Express 5, PostgreSQL (`pg`), Argon2, JWT, `@google/genai` |
+| **Frontend** | React 19, Vite, Tailwind CSS v4, Recharts, Axios |
 
 ---
 
-## Local Setup
+## Project Structure
+
+```
+MetricsPulse/
+├── backend/
+│   ├── migrations/        # SQL migration history
+│   ├── src/
+│   │   ├── config/        # PostgreSQL pool & idempotent schema initializer (initDb.js)
+│   │   ├── controllers/   # HTTP request/response handlers
+│   │   ├── middleware/    # JWT user auth & SHA-256 API key auth
+│   │   ├── repositories/  # Parameterized PostgreSQL queries
+│   │   ├── routes/        # Express route definitions
+│   │   ├── services/      # Analytics, anomaly detection, alerts, AI investigation
+│   │   ├── utils/         # Hashing, JWT, project access helper
+│   │   └── validators/    # Ingestion payload validation
+│   └── tests/             # End-to-end integration suite (37 tests)
+├── frontend/
+│   ├── src/
+│   │   ├── components/    # AppLayout, CreateProjectModal, AI drawer & modal
+│   │   ├── context/       # AuthContext & ProjectContext
+│   │   ├── pages/         # Dashboard, Endpoints, Events, Incidents, ApiKeys, Settings
+│   │   └── services/      # Axios client & ingest URL helpers
+│   └── vercel.json        # SPA rewrite configuration
+├── examples/              # Sample event generator script
+└── render.yaml            # Render Blueprint (Web Service + PostgreSQL)
+```
+
+---
+
+## Local Development
+
+### Prerequisites
+- Node.js 20+
+- PostgreSQL 15+
 
 ### 1. Backend
 ```bash
 cd backend
 npm install
 cp .env.example .env
-# Update DATABASE_URL and JWT_SECRET in .env
+# Configure DATABASE_URL and JWT_SECRET in .env
 npm run db:init
 npm test
 npm run dev
 ```
+
+The API server listens on `http://localhost:5000`.
 
 ### 2. Frontend
 ```bash
@@ -64,20 +98,58 @@ cp .env.example .env
 npm run dev
 ```
 
-Open `http://localhost:5173`. Register an account, create a project, and click **Simulate -> Healthy / Latency Spike / Error Surge** on the Overview page to see live metrics and anomaly detection immediately.
+The dashboard runs on `http://localhost:5173`.
 
 ---
 
-## Deploying to Render (Backend + Postgres) & Vercel (Frontend)
+## Telemetry Ingestion
 
-### Backend + PostgreSQL on Render
-1. Push this repository to GitHub.
-2. In Render, click **New -> Blueprint** and select this repository (`render.yaml` is included at the root).
-3. Render provisions both `metricspulse-db` (PostgreSQL) and `metricspulse-api` (Node Web Service). On startup, `initDb()` automatically creates all tables and indexes.
-4. Optionally add `GEMINI_API_KEY` in the Render service environment variables, and set `FRONTEND_URL` to your Vercel domain.
+Send request metrics from any service using a project API key:
 
-### Frontend on Vercel
-1. In Vercel, import the same GitHub repository and set **Root Directory** to `frontend`.
-2. Add environment variable:
-   - `VITE_API_URL=https://<your-render-service>.onrender.com/api`
-3. Deploy (`frontend/vercel.json` handles SPA routing rewrites automatically).
+```bash
+curl -X POST http://localhost:5000/api/v1/ingest \
+  -H "Authorization: Bearer mp_live_your_api_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "endpoint": "/api/v1/checkout",
+    "method": "POST",
+    "statusCode": 200,
+    "responseTime": 145,
+    "environment": "production"
+  }'
+```
+
+### Express Middleware Example
+
+```javascript
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on("finish", () => {
+    fetch("http://localhost:5000/api/v1/ingest", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.METRICSPULSE_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        endpoint: req.route?.path || req.path,
+        method: req.method,
+        statusCode: res.statusCode,
+        responseTime: Date.now() - start,
+        environment: process.env.NODE_ENV || "production",
+      }),
+    }).catch(console.error);
+  });
+  next();
+});
+```
+
+---
+
+## Deployment
+
+### Backend & Database (Render)
+`render.yaml` defines both the PostgreSQL instance (`metricspulse-db`) and the Node web service (`metricspulse-api`). Connect the repository in Render via **New → Blueprint** and set `FRONTEND_URL` (and optionally `GEMINI_API_KEY`). Schema tables are initialized automatically at boot via `initDb()`.
+
+### Frontend (Vercel)
+Import the repository in Vercel with **Root Directory** set to `frontend`, configure `VITE_API_URL=https://<your-backend>.onrender.com/api`, and deploy.

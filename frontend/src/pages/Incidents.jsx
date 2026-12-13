@@ -13,7 +13,7 @@ const STATUS_TABS = [
 export default function Incidents() {
   const { activeProject } = useProject();
 
-  const [section, setSection] = useState('incidents'); // 'incidents' | 'alerts'
+  const [section, setSection] = useState('incidents');
   const [incidents, setIncidents] = useState([]);
   const [alerts, setAlerts] = useState([]);
   const [statusFilter, setStatusFilter] = useState('');
@@ -22,7 +22,6 @@ export default function Incidents() {
   const [investigatingId, setInvestigatingId] = useState(null);
   const [notice, setNotice] = useState({ type: '', text: '' });
 
-  // Alert Rule form state
   const [alertName, setAlertName] = useState('');
   const [alertType, setAlertType] = useState('error_rate');
   const [alertThreshold, setAlertThreshold] = useState(15);
@@ -66,8 +65,8 @@ export default function Incidents() {
   if (!activeProject) {
     return (
       <div className="h-96 flex flex-col items-center justify-center text-center p-8 rounded-md border border-[#262936] bg-[#161820]">
-        <h2 className="text-sm font-semibold text-[#e6e8f0] mb-1">No Project Selected</h2>
-        <p className="text-xs text-[#9499ad] max-w-sm">
+        <h2 className="text-base font-semibold text-[#e6e8f0] mb-1.5">No Project Selected</h2>
+        <p className="text-[13px] text-[#9499ad] max-w-sm">
           Select or create a project to monitor anomalies, configure alerts, and run AI postmortems.
         </p>
       </div>
@@ -78,7 +77,7 @@ export default function Incidents() {
     try {
       await api.patch(`/projects/${activeProject.id}/incidents/${incidentId}/acknowledge`);
       showNotice('Incident acknowledged.');
-      fetchIncidents();
+      fetchIncidents(false);
     } catch (err) {
       showNotice(err.response?.data?.message || 'Failed to acknowledge incident', 'error');
     }
@@ -88,7 +87,7 @@ export default function Incidents() {
     try {
       await api.patch(`/projects/${activeProject.id}/incidents/${incidentId}/resolve`);
       showNotice('Incident resolved.');
-      fetchIncidents();
+      fetchIncidents(false);
     } catch (err) {
       showNotice(err.response?.data?.message || 'Failed to resolve incident', 'error');
     }
@@ -103,7 +102,7 @@ export default function Incidents() {
         incident,
       });
       setIsModalOpen(true);
-      fetchIncidents();
+      fetchIncidents(false);
     } catch (err) {
       showNotice(err.response?.data?.message || 'Failed to run investigation', 'error');
     } finally {
@@ -119,7 +118,7 @@ export default function Incidents() {
         baselineHours: 24,
       });
       showNotice(`Scan completed: ${res.data.detectedCount} anomaly(s) detected.`);
-      fetchIncidents();
+      fetchIncidents(false);
     } catch (err) {
       showNotice(err.response?.data?.message || 'Failed to run anomaly scan', 'error');
     } finally {
@@ -141,7 +140,7 @@ export default function Incidents() {
       });
       setAlertName('');
       showNotice('Alert rule created.');
-      fetchIncidents();
+      fetchIncidents(false);
     } catch (err) {
       showNotice(err.response?.data?.message || 'Failed to create alert rule', 'error');
     } finally {
@@ -152,7 +151,7 @@ export default function Incidents() {
   const handleToggleAlert = async (alertId) => {
     try {
       await api.patch(`/projects/${activeProject.id}/alerts/${alertId}/toggle`);
-      fetchIncidents();
+      fetchIncidents(false);
     } catch (err) {
       showNotice(err.response?.data?.message || 'Failed to update alert rule', 'error');
     }
@@ -167,7 +166,7 @@ export default function Incidents() {
           ? `Alert "${alert.name}" triggered an incident.`
           : `Alert "${alert.name}" is healthy (below threshold).`
       );
-      fetchIncidents();
+      fetchIncidents(false);
     } catch (err) {
       showNotice(err.response?.data?.message || 'Evaluation failed', 'error');
     }
@@ -177,7 +176,7 @@ export default function Incidents() {
     try {
       await api.delete(`/projects/${activeProject.id}/alerts/${alertId}`);
       showNotice('Alert rule deleted.');
-      fetchIncidents();
+      fetchIncidents(false);
     } catch (err) {
       showNotice(err.response?.data?.message || 'Failed to delete alert rule', 'error');
     }
@@ -202,17 +201,16 @@ export default function Incidents() {
   };
 
   return (
-    <div className="space-y-4 text-xs font-sans">
-      {/* Header */}
+    <div className="space-y-5 text-sm font-sans">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#262936]">
         <div>
-          <h2 className="text-base font-semibold text-[#e6e8f0]">Incidents & Alert Rules</h2>
-          <p className="text-xs text-[#9499ad] mt-0.5">
+          <h2 className="text-xl font-semibold text-[#e6e8f0]">Incidents & Alert Rules</h2>
+          <p className="text-[13px] text-[#9499ad] mt-1">
             Statistical anomaly detection, threshold rules, and AI root-cause reports
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 text-[13px]">
           <div className="flex rounded-md border border-[#262936] bg-[#161820] p-0.5">
             <button
               onClick={() => setSection('incidents')}
@@ -235,7 +233,7 @@ export default function Incidents() {
           <button
             onClick={handleRunAnomalyScan}
             disabled={scanning}
-            className="px-3 py-1.5 rounded-md bg-[#8b5cf6] hover:bg-[#7c3aed] text-white font-medium transition-colors cursor-pointer disabled:opacity-50"
+            className="px-3.5 py-1.5 rounded-md bg-[#8b5cf6] hover:bg-[#7c3aed] text-white font-medium transition-colors cursor-pointer disabled:opacity-50"
           >
             {scanning ? 'Scanning...' : 'Detect Anomalies'}
           </button>
@@ -243,7 +241,7 @@ export default function Incidents() {
           <button
             onClick={() => fetchIncidents(true)}
             disabled={loading}
-            className="px-3 py-1.5 rounded-md bg-[#161820] hover:bg-[#1d202a] border border-[#262936] text-[#e6e8f0] transition-colors cursor-pointer disabled:opacity-50"
+            className="px-3.5 py-1.5 rounded-md bg-[#161820] hover:bg-[#1d202a] border border-[#262936] text-[#e6e8f0] transition-colors cursor-pointer disabled:opacity-50"
           >
             {loading ? 'Loading...' : 'Refresh'}
           </button>
@@ -252,7 +250,7 @@ export default function Incidents() {
 
       {notice.text && (
         <div
-          className={`px-3.5 py-2 rounded-md border text-xs font-mono ${
+          className={`px-4 py-2.5 rounded-md border text-[13px] font-mono ${
             notice.type === 'error'
               ? 'border-[#f87171]/40 bg-[#f87171]/10 text-[#f87171]'
               : 'border-[#8b5cf6]/40 bg-[#8b5cf6]/10 text-[#a78bfa]'
@@ -264,13 +262,12 @@ export default function Incidents() {
 
       {section === 'incidents' ? (
         <>
-          {/* Status Filter Tabs */}
-          <div className="flex items-center gap-1 border-b border-[#262936] pb-2">
+          <div className="flex items-center gap-1.5 border-b border-[#262936] pb-2.5">
             {STATUS_TABS.map((tab) => (
               <button
                 key={tab.value}
                 onClick={() => setStatusFilter(tab.value)}
-                className={`px-3 py-1 text-xs rounded-md transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 text-[13px] rounded-md transition-colors cursor-pointer ${
                   statusFilter === tab.value
                     ? 'bg-[#161820] text-[#e6e8f0] font-medium border border-[#262936]'
                     : 'text-[#9499ad] hover:text-[#e6e8f0]'
@@ -281,7 +278,6 @@ export default function Incidents() {
             ))}
           </div>
 
-          {/* Incidents Feed */}
           <div className="space-y-3">
             {incidents.length > 0 ? (
               incidents.map((inc) => {
@@ -289,32 +285,32 @@ export default function Incidents() {
                 return (
                   <div
                     key={inc.id}
-                    className="rounded-md border border-[#262936] bg-[#161820] p-4 space-y-3"
+                    className="rounded-md border border-[#262936] bg-[#161820] p-5 space-y-3"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className={`px-1.5 py-0.5 rounded-sm border text-[10px] font-mono uppercase font-semibold ${getSeverityBadge(inc.severity)}`}>
+                        <span className={`px-2 py-0.5 rounded-sm border text-[11px] font-mono uppercase font-semibold ${getSeverityBadge(inc.severity)}`}>
                           {inc.severity}
                         </span>
-                        <span className={`px-1.5 py-0.5 rounded-sm border text-[10px] font-mono uppercase font-semibold ${getStatusBadge(inc.status)}`}>
+                        <span className={`px-2 py-0.5 rounded-sm border text-[11px] font-mono uppercase font-semibold ${getStatusBadge(inc.status)}`}>
                           {inc.status}
                         </span>
-                        <span className="text-xs font-mono font-medium text-[#e6e8f0]">
+                        <span className="text-[13px] font-mono font-medium text-[#e6e8f0]">
                           {inc.endpoint || 'Project Scope'}
                         </span>
                       </div>
 
-                      <span className="text-[11px] text-[#666b80] font-mono">
+                      <span className="text-xs text-[#666b80] font-mono">
                         Started {new Date(inc.started_at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
                       </span>
                     </div>
 
-                    <div className="space-y-1.5">
-                      <h4 className="text-xs font-medium text-[#e6e8f0]">
+                    <div className="space-y-2">
+                      <h4 className="text-sm font-medium text-[#e6e8f0]">
                         {inc.summary || `Incident detected on ${inc.endpoint || 'API'}`}
                       </h4>
                       {inc.ai_summary && (
-                        <p className="text-xs text-[#d4d7e3] bg-[#0d0e12] border border-[#262936] p-2.5 rounded-md leading-relaxed">
+                        <p className="text-[13px] text-[#d4d7e3] bg-[#0d0e12] border border-[#262936] p-3 rounded-md leading-relaxed">
                           <span className="text-[#a78bfa] font-mono mr-1.5">[AI]</span>
                           {inc.ai_summary}
                         </p>
@@ -322,7 +318,7 @@ export default function Incidents() {
                     </div>
 
                     {inc.evidence && (
-                      <div className="p-2.5 rounded-md bg-[#0a0b0f] border border-[#262936] font-mono text-[11px] flex flex-wrap gap-4 text-[#9499ad]">
+                      <div className="p-3 rounded-md bg-[#0a0b0f] border border-[#262936] font-mono text-xs flex flex-wrap gap-5 text-[#9499ad]">
                         <span>Metric: <strong className="text-[#e6e8f0]">{inc.metric || 'telemetry'}</strong></span>
                         {inc.evidence.baseline !== undefined && (
                           <span>Baseline: <strong className="text-[#e6e8f0]">{inc.evidence.baseline}</strong></span>
@@ -336,12 +332,12 @@ export default function Incidents() {
                       </div>
                     )}
 
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#262936]">
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-[#262936]">
                       <div className="flex items-center gap-2">
                         {inc.status === 'open' && (
                           <button
                             onClick={() => handleAcknowledge(inc.id)}
-                            className="px-3 py-1.5 rounded-md border border-[#262936] bg-[#1d202a] hover:bg-[#262936] text-[#e6e8f0] text-xs font-medium cursor-pointer transition-colors"
+                            className="px-3.5 py-1.5 rounded-md border border-[#262936] bg-[#1d202a] hover:bg-[#262936] text-[#e6e8f0] text-[13px] font-medium cursor-pointer transition-colors"
                           >
                             Acknowledge
                           </button>
@@ -350,7 +346,7 @@ export default function Incidents() {
                         {inc.status !== 'resolved' && (
                           <button
                             onClick={() => handleResolve(inc.id)}
-                            className="px-3 py-1.5 rounded-md border border-[#34d399]/35 bg-[#34d399]/10 hover:bg-[#34d399]/20 text-[#34d399] text-xs font-medium cursor-pointer transition-colors"
+                            className="px-3.5 py-1.5 rounded-md border border-[#34d399]/35 bg-[#34d399]/10 hover:bg-[#34d399]/20 text-[#34d399] text-[13px] font-medium cursor-pointer transition-colors"
                           >
                             Resolve
                           </button>
@@ -360,7 +356,7 @@ export default function Incidents() {
                       <button
                         onClick={() => handleInvestigate(inc)}
                         disabled={investigatingId === inc.id}
-                        className="px-3 py-1.5 rounded-md bg-[#8b5cf6] hover:bg-[#7c3aed] text-white text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+                        className="px-3.5 py-1.5 rounded-md bg-[#8b5cf6] hover:bg-[#7c3aed] text-white text-[13px] font-medium transition-colors cursor-pointer disabled:opacity-50"
                       >
                         {investigatingId === inc.id
                           ? 'Investigating...'
@@ -374,8 +370,8 @@ export default function Incidents() {
               })
             ) : (
               <div className="p-10 text-center rounded-md border border-[#262936] bg-[#161820] space-y-1.5">
-                <h3 className="text-xs font-semibold text-[#e6e8f0]">No Matching Incidents</h3>
-                <p className="text-xs text-[#9499ad] max-w-sm mx-auto">
+                <h3 className="text-sm font-semibold text-[#e6e8f0]">No Matching Incidents</h3>
+                <p className="text-[13px] text-[#9499ad] max-w-sm mx-auto">
                   All endpoints are operating within normal statistical baselines.
                 </p>
               </div>
@@ -383,33 +379,32 @@ export default function Incidents() {
           </div>
         </>
       ) : (
-        /* Alert Rules Section */
         <div className="space-y-4">
           <form
             onSubmit={handleCreateAlert}
             className="p-4 rounded-md border border-[#262936] bg-[#161820] grid grid-cols-1 sm:grid-cols-5 gap-3 items-end"
           >
             <div className="sm:col-span-2">
-              <label className="block text-[11px] text-[#9499ad] mb-1">Rule Name</label>
+              <label className="block text-xs text-[#9499ad] mb-1">Rule Name</label>
               <input
                 type="text"
                 placeholder="e.g. Production 5xx Spike"
                 value={alertName}
                 onChange={(e) => setAlertName(e.target.value)}
                 required
-                className="w-full px-3 py-1.5 rounded-md bg-[#0a0b0f] border border-[#262936] text-[#e6e8f0] text-xs focus:outline-hidden focus:border-[#8b5cf6]"
+                className="w-full px-3 py-2 rounded-md bg-[#0a0b0f] border border-[#262936] text-[#e6e8f0] text-[13px] focus:outline-hidden focus:border-[#8b5cf6]"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] text-[#9499ad] mb-1">Metric</label>
+              <label className="block text-xs text-[#9499ad] mb-1">Metric</label>
               <select
                 value={alertType}
                 onChange={(e) => {
                   setAlertType(e.target.value);
                   setAlertThreshold(e.target.value === 'p95_latency' ? 500 : 15);
                 }}
-                className="w-full px-2.5 py-1.5 rounded-md bg-[#0a0b0f] border border-[#262936] text-[#e6e8f0] text-xs"
+                className="w-full px-3 py-2 rounded-md bg-[#0a0b0f] border border-[#262936] text-[#e6e8f0] text-[13px]"
               >
                 <option value="error_rate">Error Rate (%)</option>
                 <option value="p95_latency">P95 Latency (ms)</option>
@@ -417,7 +412,7 @@ export default function Incidents() {
             </div>
 
             <div>
-              <label className="block text-[11px] text-[#9499ad] mb-1">
+              <label className="block text-xs text-[#9499ad] mb-1">
                 Threshold ({alertType === 'error_rate' ? '%' : 'ms'})
               </label>
               <input
@@ -426,7 +421,7 @@ export default function Incidents() {
                 value={alertThreshold}
                 onChange={(e) => setAlertThreshold(e.target.value)}
                 required
-                className="w-full px-2.5 py-1.5 rounded-md bg-[#0a0b0f] border border-[#262936] text-[#e6e8f0] font-mono text-xs"
+                className="w-full px-3 py-2 rounded-md bg-[#0a0b0f] border border-[#262936] text-[#e6e8f0] font-mono text-[13px]"
               />
             </div>
 
@@ -434,7 +429,7 @@ export default function Incidents() {
               <select
                 value={alertWindow}
                 onChange={(e) => setAlertWindow(e.target.value)}
-                className="flex-1 px-2 py-1.5 rounded-md bg-[#0a0b0f] border border-[#262936] text-[#e6e8f0] text-xs"
+                className="flex-1 px-2.5 py-2 rounded-md bg-[#0a0b0f] border border-[#262936] text-[#e6e8f0] text-[13px]"
               >
                 <option value="5 minutes">5m</option>
                 <option value="15 minutes">15m</option>
@@ -443,7 +438,7 @@ export default function Incidents() {
               <button
                 type="submit"
                 disabled={creatingAlert}
-                className="px-3.5 py-1.5 rounded-md bg-[#8b5cf6] hover:bg-[#7c3aed] text-white font-medium cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 rounded-md bg-[#8b5cf6] hover:bg-[#7c3aed] text-white text-[13px] font-medium cursor-pointer disabled:opacity-50"
               >
                 {creatingAlert ? 'Adding...' : 'Add Rule'}
               </button>
@@ -452,28 +447,28 @@ export default function Incidents() {
 
           <div className="rounded-md border border-[#262936] bg-[#161820] overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs font-mono">
+              <table className="w-full text-left text-[13px] font-mono">
                 <thead className="bg-[#111218] text-[#9499ad] border-b border-[#262936]">
                   <tr>
-                    <th className="px-4 py-2.5 font-sans font-medium">Rule Name</th>
-                    <th className="px-4 py-2.5 font-sans font-medium">Condition</th>
-                    <th className="px-4 py-2.5 font-sans font-medium">Status</th>
-                    <th className="px-4 py-2.5 font-sans font-medium text-right">Actions</th>
+                    <th className="px-4 py-3 font-sans font-medium">Rule Name</th>
+                    <th className="px-4 py-3 font-sans font-medium">Condition</th>
+                    <th className="px-4 py-3 font-sans font-medium">Status</th>
+                    <th className="px-4 py-3 font-sans font-medium text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#262936]">
                   {alerts.length > 0 ? (
                     alerts.map((rule) => (
                       <tr key={rule.id} className="hover:bg-[#1d202a]">
-                        <td className="px-4 py-2.5 text-[#e6e8f0] font-sans font-medium">{rule.name}</td>
-                        <td className="px-4 py-2.5 text-[#d4d7e3]">
+                        <td className="px-4 py-3 text-[#e6e8f0] font-sans font-medium">{rule.name}</td>
+                        <td className="px-4 py-3 text-[#d4d7e3]">
                           {rule.type === 'error_rate'
                             ? `error_rate > ${rule.threshold}%`
                             : `p95_latency > ${rule.threshold}ms`}
                         </td>
-                        <td className="px-4 py-2.5">
+                        <td className="px-4 py-3">
                           <span
-                            className={`px-1.5 py-0.5 rounded-sm text-[10px] uppercase ${
+                            className={`px-2 py-0.5 rounded-sm text-[11px] uppercase ${
                               rule.enabled
                                 ? 'border border-[#34d399]/35 bg-[#34d399]/10 text-[#34d399]'
                                 : 'border border-[#262936] text-[#666b80]'
@@ -482,22 +477,22 @@ export default function Incidents() {
                             {rule.enabled ? 'Enabled' : 'Paused'}
                           </span>
                         </td>
-                        <td className="px-4 py-2.5 text-right font-sans space-x-2">
+                        <td className="px-4 py-3 text-right font-sans space-x-2">
                           <button
                             onClick={() => handleEvaluateAlert(rule)}
-                            className="px-2.5 py-1 rounded-md border border-[#262936] hover:bg-[#262936] text-[#d4d7e3] cursor-pointer"
+                            className="px-3 py-1 rounded-md border border-[#262936] hover:bg-[#262936] text-[#d4d7e3] cursor-pointer"
                           >
                             Evaluate
                           </button>
                           <button
                             onClick={() => handleToggleAlert(rule.id)}
-                            className="px-2.5 py-1 rounded-md border border-[#262936] hover:bg-[#262936] text-[#a78bfa] cursor-pointer"
+                            className="px-3 py-1 rounded-md border border-[#262936] hover:bg-[#262936] text-[#a78bfa] cursor-pointer"
                           >
                             {rule.enabled ? 'Pause' : 'Enable'}
                           </button>
                           <button
                             onClick={() => handleDeleteAlert(rule.id)}
-                            className="px-2.5 py-1 rounded-md border border-[#f87171]/35 hover:bg-[#f87171]/10 text-[#f87171] cursor-pointer"
+                            className="px-3 py-1 rounded-md border border-[#f87171]/35 hover:bg-[#f87171]/10 text-[#f87171] cursor-pointer"
                           >
                             Delete
                           </button>

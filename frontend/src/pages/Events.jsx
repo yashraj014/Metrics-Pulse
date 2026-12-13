@@ -28,7 +28,6 @@ export default function Events() {
   const [environment, setEnvironment] = useState('all');
   const [autoRefresh, setAutoRefresh] = useState(false);
 
-  // Quick Test Event state
   const [showTestForm, setShowTestForm] = useState(false);
   const [testEndpoint, setTestEndpoint] = useState('/api/v1/orders');
   const [testMethod, setTestMethod] = useState('POST');
@@ -68,7 +67,7 @@ export default function Events() {
 
   useEffect(() => {
     if (!autoRefresh || !activeProject?.id) return;
-    const id = setInterval(fetchEvents, 5000);
+    const id = setInterval(() => fetchEvents(false), 5000);
     return () => clearInterval(id);
   }, [autoRefresh, activeProject, fetchEvents]);
 
@@ -87,7 +86,7 @@ export default function Events() {
       });
       setNotice(`Ingested ${testMethod} ${testEndpoint} (${testStatus}, ${testLatency}ms)`);
       setOffset(0);
-      await fetchEvents();
+      await fetchEvents(false);
       setTimeout(() => setNotice(''), 3000);
     } catch (err) {
       setNotice(err.response?.data?.message || 'Failed to send test event');
@@ -99,8 +98,8 @@ export default function Events() {
   if (!activeProject) {
     return (
       <div className="h-96 flex flex-col items-center justify-center text-center p-8 rounded-md border border-[#262936] bg-[#161820]">
-        <h2 className="text-sm font-semibold text-[#e6e8f0] mb-1">No Project Selected</h2>
-        <p className="text-xs text-[#9499ad] max-w-sm">
+        <h2 className="text-base font-semibold text-[#e6e8f0] mb-1.5">No Project Selected</h2>
+        <p className="text-[13px] text-[#9499ad] max-w-sm">
           Select or create a project to view raw ingested API telemetry events.
         </p>
       </div>
@@ -130,24 +129,23 @@ export default function Events() {
   const totalPages = Math.ceil(total / limit) || 1;
 
   return (
-    <div className="space-y-4 text-xs font-sans">
-      {/* Header */}
+    <div className="space-y-5 text-sm font-sans">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#262936]">
         <div>
-          <h2 className="text-base font-semibold text-[#e6e8f0]">Live Event Stream</h2>
-          <p className="text-xs text-[#9499ad] mt-0.5">
+          <h2 className="text-xl font-semibold text-[#e6e8f0]">Live Event Stream</h2>
+          <p className="text-[13px] text-[#9499ad] mt-1">
             Filterable telemetry logs ingested from your API services
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-[#9499ad] mr-1">
+        <div className="flex flex-wrap items-center gap-2 text-[13px]">
+          <span className="text-[#9499ad] mr-1">
             Matches: <span className="text-[#e6e8f0] font-mono tabular-nums">{total.toLocaleString()}</span>
           </span>
 
           <button
             onClick={() => setShowTestForm(!showTestForm)}
-            className="px-3 py-1.5 rounded-md bg-[#8b5cf6] hover:bg-[#7c3aed] text-white font-medium transition-colors cursor-pointer"
+            className="px-3.5 py-1.5 rounded-md bg-[#8b5cf6] hover:bg-[#7c3aed] text-white font-medium transition-colors cursor-pointer"
           >
             {showTestForm ? 'Hide Test Form' : '+ Send Test Event'}
           </button>
@@ -166,7 +164,7 @@ export default function Events() {
           <button
             onClick={() => fetchEvents(true)}
             disabled={loading}
-            className="px-3 py-1.5 rounded-md bg-[#161820] hover:bg-[#1d202a] border border-[#262936] text-[#e6e8f0] transition-colors cursor-pointer disabled:opacity-50"
+            className="px-3.5 py-1.5 rounded-md bg-[#161820] hover:bg-[#1d202a] border border-[#262936] text-[#e6e8f0] transition-colors cursor-pointer disabled:opacity-50"
           >
             {loading ? 'Loading...' : 'Refresh'}
           </button>
@@ -174,33 +172,32 @@ export default function Events() {
       </div>
 
       {notice && (
-        <div className="px-3.5 py-2 rounded-md border border-[#8b5cf6]/40 bg-[#8b5cf6]/10 text-[#a78bfa] text-xs font-mono">
+        <div className="px-4 py-2.5 rounded-md border border-[#8b5cf6]/40 bg-[#8b5cf6]/10 text-[#a78bfa] text-[13px] font-mono">
           {notice}
         </div>
       )}
 
-      {/* Optional Quick Test Event Form */}
       {showTestForm && (
         <form
           onSubmit={handleSendTestEvent}
-          className="p-4 rounded-md border border-[#262936] bg-[#161820] grid grid-cols-1 sm:grid-cols-6 gap-2.5 items-end"
+          className="p-4 rounded-md border border-[#262936] bg-[#161820] grid grid-cols-1 sm:grid-cols-6 gap-3 items-end"
         >
           <div className="sm:col-span-2">
-            <label className="block text-[11px] text-[#9499ad] mb-1">Endpoint</label>
+            <label className="block text-xs text-[#9499ad] mb-1">Endpoint</label>
             <input
               type="text"
               value={testEndpoint}
               onChange={(e) => setTestEndpoint(e.target.value)}
               required
-              className="w-full px-2.5 py-1.5 rounded-md bg-[#0a0b0f] border border-[#262936] text-[#e6e8f0] font-mono text-xs focus:outline-hidden focus:border-[#8b5cf6]"
+              className="w-full px-3 py-2 rounded-md bg-[#0a0b0f] border border-[#262936] text-[#e6e8f0] font-mono text-[13px] focus:outline-hidden focus:border-[#8b5cf6]"
             />
           </div>
           <div>
-            <label className="block text-[11px] text-[#9499ad] mb-1">Method</label>
+            <label className="block text-xs text-[#9499ad] mb-1">Method</label>
             <select
               value={testMethod}
               onChange={(e) => setTestMethod(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded-md bg-[#0a0b0f] border border-[#262936] text-[#e6e8f0] text-xs"
+              className="w-full px-2.5 py-2 rounded-md bg-[#0a0b0f] border border-[#262936] text-[#e6e8f0] text-[13px]"
             >
               {METHODS.filter((m) => m !== 'ALL').map((m) => (
                 <option key={m} value={m}>{m}</option>
@@ -208,7 +205,7 @@ export default function Events() {
             </select>
           </div>
           <div>
-            <label className="block text-[11px] text-[#9499ad] mb-1">Status</label>
+            <label className="block text-xs text-[#9499ad] mb-1">Status</label>
             <input
               type="number"
               min={100}
@@ -216,25 +213,25 @@ export default function Events() {
               value={testStatus}
               onChange={(e) => setTestStatus(e.target.value)}
               required
-              className="w-full px-2.5 py-1.5 rounded-md bg-[#0a0b0f] border border-[#262936] text-[#e6e8f0] font-mono text-xs"
+              className="w-full px-3 py-2 rounded-md bg-[#0a0b0f] border border-[#262936] text-[#e6e8f0] font-mono text-[13px]"
             />
           </div>
           <div>
-            <label className="block text-[11px] text-[#9499ad] mb-1">Latency (ms)</label>
+            <label className="block text-xs text-[#9499ad] mb-1">Latency (ms)</label>
             <input
               type="number"
               min={0}
               value={testLatency}
               onChange={(e) => setTestLatency(e.target.value)}
               required
-              className="w-full px-2.5 py-1.5 rounded-md bg-[#0a0b0f] border border-[#262936] text-[#e6e8f0] font-mono text-xs"
+              className="w-full px-3 py-2 rounded-md bg-[#0a0b0f] border border-[#262936] text-[#e6e8f0] font-mono text-[13px]"
             />
           </div>
           <div className="flex gap-2">
             <select
               value={testEnv}
               onChange={(e) => setTestEnv(e.target.value)}
-              className="flex-1 px-2 py-1.5 rounded-md bg-[#0a0b0f] border border-[#262936] text-[#e6e8f0] text-xs"
+              className="flex-1 px-2.5 py-2 rounded-md bg-[#0a0b0f] border border-[#262936] text-[#e6e8f0] text-[13px]"
             >
               <option value="production">prod</option>
               <option value="staging">staging</option>
@@ -243,7 +240,7 @@ export default function Events() {
             <button
               type="submit"
               disabled={sendingTest}
-              className="px-3 py-1.5 rounded-md bg-[#8b5cf6] hover:bg-[#7c3aed] text-white font-medium cursor-pointer disabled:opacity-50"
+              className="px-3.5 py-2 rounded-md bg-[#8b5cf6] hover:bg-[#7c3aed] text-white text-[13px] font-medium cursor-pointer disabled:opacity-50"
             >
               Send
             </button>
@@ -251,8 +248,7 @@ export default function Events() {
         </form>
       )}
 
-      {/* Filter Bar */}
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-2.5 text-[13px]">
         <input
           type="text"
           placeholder="Search endpoint..."
@@ -261,7 +257,7 @@ export default function Events() {
             setOffset(0);
             setSearch(e.target.value);
           }}
-          className="flex-1 min-w-48 max-w-xs px-3 py-1.5 rounded-md bg-[#161820] border border-[#262936] text-[#e6e8f0] placeholder-[#666b80] text-xs focus:outline-hidden focus:border-[#8b5cf6]"
+          className="flex-1 min-w-48 max-w-xs px-3.5 py-2 rounded-md bg-[#161820] border border-[#262936] text-[#e6e8f0] placeholder-[#666b80] focus:outline-hidden focus:border-[#8b5cf6]"
         />
 
         <select
@@ -270,7 +266,7 @@ export default function Events() {
             setOffset(0);
             setMethod(e.target.value);
           }}
-          className="px-2.5 py-1.5 rounded-md bg-[#161820] border border-[#262936] text-[#e6e8f0] text-xs cursor-pointer"
+          className="px-3 py-2 rounded-md bg-[#161820] border border-[#262936] text-[#e6e8f0] cursor-pointer"
         >
           {METHODS.map((m) => (
             <option key={m} value={m}>
@@ -285,7 +281,7 @@ export default function Events() {
             setOffset(0);
             setStatusGroup(e.target.value);
           }}
-          className="px-2.5 py-1.5 rounded-md bg-[#161820] border border-[#262936] text-[#e6e8f0] text-xs cursor-pointer"
+          className="px-3 py-2 rounded-md bg-[#161820] border border-[#262936] text-[#e6e8f0] cursor-pointer"
         >
           {STATUS_GROUPS.map((s) => (
             <option key={s.value} value={s.value}>
@@ -300,7 +296,7 @@ export default function Events() {
             setOffset(0);
             setEnvironment(e.target.value);
           }}
-          className="px-2.5 py-1.5 rounded-md bg-[#161820] border border-[#262936] text-[#e6e8f0] text-xs cursor-pointer"
+          className="px-3 py-2 rounded-md bg-[#161820] border border-[#262936] text-[#e6e8f0] cursor-pointer"
         >
           {ENVIRONMENTS.map((env) => (
             <option key={env} value={env}>
@@ -310,41 +306,40 @@ export default function Events() {
         </select>
       </div>
 
-      {/* Table */}
       <div className="rounded-md border border-[#262936] bg-[#161820] overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs font-mono">
+          <table className="w-full text-left text-[13px] font-mono">
             <thead className="bg-[#111218] text-[#9499ad] border-b border-[#262936]">
               <tr>
-                <th className="px-4 py-2.5 font-sans font-medium">Timestamp</th>
-                <th className="px-4 py-2.5 font-sans font-medium">Method</th>
-                <th className="px-4 py-2.5 font-sans font-medium">Endpoint</th>
-                <th className="px-4 py-2.5 font-sans font-medium">Status</th>
-                <th className="px-4 py-2.5 font-sans font-medium">Latency</th>
-                <th className="px-4 py-2.5 font-sans font-medium">Environment</th>
+                <th className="px-4 py-3 font-sans font-medium">Timestamp</th>
+                <th className="px-4 py-3 font-sans font-medium">Method</th>
+                <th className="px-4 py-3 font-sans font-medium">Endpoint</th>
+                <th className="px-4 py-3 font-sans font-medium">Status</th>
+                <th className="px-4 py-3 font-sans font-medium">Latency</th>
+                <th className="px-4 py-3 font-sans font-medium">Environment</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#262936]">
               {events.length > 0 ? (
                 events.map((evt) => (
                   <tr key={evt.id} className="hover:bg-[#1d202a] transition-colors">
-                    <td className="px-4 py-2.5 text-[#9499ad] tabular-nums">
+                    <td className="px-4 py-3 text-[#9499ad] tabular-nums">
                       {new Date(evt.timestamp).toLocaleString([], { dateStyle: 'short', timeStyle: 'medium' })}
                     </td>
-                    <td className="px-4 py-2.5">
-                      <span className={`px-1.5 py-0.5 rounded-sm text-[10px] uppercase font-medium ${getMethodBadgeClass(evt.method)}`}>
+                    <td className="px-4 py-3">
+                      <span className={`px-2 py-0.5 rounded-sm text-[11px] uppercase font-medium ${getMethodBadgeClass(evt.method)}`}>
                         {evt.method}
                       </span>
                     </td>
-                    <td className="px-4 py-2.5 text-[#e6e8f0] font-medium">{evt.endpoint}</td>
-                    <td className="px-4 py-2.5">
-                      <span className={`px-1.5 py-0.5 rounded-sm text-[11px] tabular-nums ${getStatusBadgeClass(evt.status_code)}`}>
+                    <td className="px-4 py-3 text-[#e6e8f0] font-medium">{evt.endpoint}</td>
+                    <td className="px-4 py-3">
+                      <span className={`px-2 py-0.5 rounded-sm text-xs tabular-nums ${getStatusBadgeClass(evt.status_code)}`}>
                         {evt.status_code}
                       </span>
                     </td>
-                    <td className="px-4 py-2.5 text-[#d4d7e3] tabular-nums">{evt.response_time_ms}ms</td>
-                    <td className="px-4 py-2.5 text-[#9499ad]">
-                      <span className="px-1.5 py-0.5 rounded-sm bg-[#0d0e12] border border-[#262936] text-[10px] font-sans">
+                    <td className="px-4 py-3 text-[#d4d7e3] tabular-nums">{evt.response_time_ms}ms</td>
+                    <td className="px-4 py-3 text-[#9499ad]">
+                      <span className="px-2 py-0.5 rounded-sm bg-[#0d0e12] border border-[#262936] text-[11px] font-sans">
                         {evt.environment}
                       </span>
                     </td>
@@ -361,7 +356,7 @@ export default function Events() {
           </table>
         </div>
 
-        <div className="px-4 py-2.5 bg-[#111218] border-t border-[#262936] flex items-center justify-between text-xs text-[#9499ad]">
+        <div className="px-4 py-3 bg-[#111218] border-t border-[#262936] flex items-center justify-between text-[13px] text-[#9499ad]">
           <span>
             Page {currentPage} of {totalPages}
           </span>
@@ -372,7 +367,7 @@ export default function Events() {
               aria-label="Previous page"
               className="p-1.5 rounded-md border border-[#262936] bg-[#161820] hover:bg-[#1d202a] text-[#d4d7e3] disabled:opacity-30 transition-colors cursor-pointer"
             >
-              <ChevronLeft className="w-3.5 h-3.5" />
+              <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               onClick={() => setOffset(offset + limit)}
@@ -380,7 +375,7 @@ export default function Events() {
               aria-label="Next page"
               className="p-1.5 rounded-md border border-[#262936] bg-[#161820] hover:bg-[#1d202a] text-[#d4d7e3] disabled:opacity-30 transition-colors cursor-pointer"
             >
-              <ChevronRight className="w-3.5 h-3.5" />
+              <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         </div>

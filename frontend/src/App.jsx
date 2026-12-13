@@ -15,7 +15,7 @@ function ProtectedRoute({ children }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0d0e12] flex items-center justify-center text-[#9499ad] text-xs font-mono">
+      <div className="min-h-screen bg-[#0d0e12] flex items-center justify-center text-[#9499ad] text-sm font-mono">
         <div className="w-4 h-4 border-2 border-[#8b5cf6] border-t-transparent rounded-full animate-spin mr-3" />
         Loading workspace...
       </div>

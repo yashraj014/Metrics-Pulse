@@ -56,8 +56,8 @@ export default function Endpoints() {
   if (!activeProject) {
     return (
       <div className="h-96 flex flex-col items-center justify-center text-center p-8 rounded-md border border-[#262936] bg-[#161820]">
-        <h2 className="text-sm font-semibold text-[#e6e8f0] mb-1">No Project Selected</h2>
-        <p className="text-xs text-[#9499ad] max-w-sm">
+        <h2 className="text-base font-semibold text-[#e6e8f0] mb-1.5">No Project Selected</h2>
+        <p className="text-[13px] text-[#9499ad] max-w-sm">
           Select or create a project to inspect route latency percentiles and error rates.
         </p>
       </div>
@@ -91,21 +91,20 @@ export default function Endpoints() {
     });
 
   return (
-    <div className="space-y-4 text-xs font-sans">
-      {/* Header */}
+    <div className="space-y-5 text-sm font-sans">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#262936]">
         <div>
-          <h2 className="text-base font-semibold text-[#e6e8f0]">Endpoint Analytics</h2>
-          <p className="text-xs text-[#9499ad] mt-0.5">
+          <h2 className="text-xl font-semibold text-[#e6e8f0]">Endpoint Analytics</h2>
+          <p className="text-[13px] text-[#9499ad] mt-1">
             P95 and P99 latency distribution across captured routes
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 text-[13px]">
           <select
             value={environment}
             onChange={(e) => setEnvironment(e.target.value)}
-            className="px-2.5 py-1.5 rounded-md border border-[#262936] bg-[#161820] text-[#e6e8f0] text-xs focus:outline-hidden focus:border-[#8b5cf6] cursor-pointer"
+            className="px-3 py-1.5 rounded-md border border-[#262936] bg-[#161820] text-[#e6e8f0] focus:outline-hidden focus:border-[#8b5cf6] cursor-pointer"
           >
             {ENVIRONMENTS.map((env) => (
               <option key={env} value={env} className="bg-[#161820]">
@@ -119,7 +118,7 @@ export default function Endpoints() {
               <button
                 key={idx}
                 onClick={() => setTimeRangeHours(t.hours)}
-                className={`px-2.5 py-1 text-[11px] rounded-sm transition-colors cursor-pointer ${
+                className={`px-2.5 py-1 text-xs rounded-sm transition-colors cursor-pointer ${
                   timeRangeHours === t.hours
                     ? 'bg-[#8b5cf6] text-white font-medium'
                     : 'text-[#9499ad] hover:text-[#e6e8f0]'
@@ -133,49 +132,47 @@ export default function Endpoints() {
           <button
             onClick={() => fetchEndpoints(true)}
             disabled={loading}
-            className="px-3 py-1.5 rounded-md bg-[#161820] hover:bg-[#1d202a] border border-[#262936] text-[#e6e8f0] transition-colors cursor-pointer disabled:opacity-50"
+            className="px-3.5 py-1.5 rounded-md bg-[#161820] hover:bg-[#1d202a] border border-[#262936] text-[#e6e8f0] transition-colors cursor-pointer disabled:opacity-50"
           >
             {loading ? 'Loading...' : 'Refresh'}
           </button>
         </div>
       </div>
 
-      {/* Search */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <input
           type="text"
           placeholder="Filter routes (e.g. /api/checkout)..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full max-w-md px-3 py-2 rounded-md bg-[#161820] border border-[#262936] text-[#e6e8f0] placeholder-[#666b80] text-xs focus:outline-hidden focus:border-[#8b5cf6] transition-colors"
+          className="w-full max-w-md px-3.5 py-2 rounded-md bg-[#161820] border border-[#262936] text-[#e6e8f0] placeholder-[#666b80] text-[13px] focus:outline-hidden focus:border-[#8b5cf6] transition-colors"
         />
-        <span className="text-[11px] text-[#9499ad] font-mono">
+        <span className="text-xs text-[#9499ad] font-mono">
           {filteredEndpoints.length} of {endpoints.length} routes
         </span>
       </div>
 
-      {/* Table */}
       <div className="rounded-md border border-[#262936] bg-[#161820] overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs font-mono">
+          <table className="w-full text-left text-[13px] font-mono">
             <thead className="bg-[#111218] text-[#9499ad] border-b border-[#262936]">
               <tr>
-                <th onClick={() => handleSort('endpoint')} className="px-4 py-2.5 cursor-pointer hover:text-white select-none font-sans font-medium">
+                <th onClick={() => handleSort('endpoint')} className="px-4 py-3 cursor-pointer hover:text-white select-none font-sans font-medium">
                   Route{sortIndicator('endpoint')}
                 </th>
-                <th onClick={() => handleSort('request_count')} className="px-4 py-2.5 cursor-pointer hover:text-white select-none font-sans font-medium">
+                <th onClick={() => handleSort('request_count')} className="px-4 py-3 cursor-pointer hover:text-white select-none font-sans font-medium">
                   Requests{sortIndicator('request_count')}
                 </th>
-                <th onClick={() => handleSort('avg_response_time')} className="px-4 py-2.5 cursor-pointer hover:text-white select-none font-sans font-medium">
+                <th onClick={() => handleSort('avg_response_time')} className="px-4 py-3 cursor-pointer hover:text-white select-none font-sans font-medium">
                   Avg Latency{sortIndicator('avg_response_time')}
                 </th>
-                <th onClick={() => handleSort('p95_response_time')} className="px-4 py-2.5 cursor-pointer hover:text-white select-none font-sans font-medium">
+                <th onClick={() => handleSort('p95_response_time')} className="px-4 py-3 cursor-pointer hover:text-white select-none font-sans font-medium">
                   P95 Latency{sortIndicator('p95_response_time')}
                 </th>
-                <th onClick={() => handleSort('p99_response_time')} className="px-4 py-2.5 cursor-pointer hover:text-white select-none font-sans font-medium">
+                <th onClick={() => handleSort('p99_response_time')} className="px-4 py-3 cursor-pointer hover:text-white select-none font-sans font-medium">
                   P99 Latency{sortIndicator('p99_response_time')}
                 </th>
-                <th onClick={() => handleSort('error_rate')} className="px-4 py-2.5 cursor-pointer hover:text-white select-none font-sans font-medium">
+                <th onClick={() => handleSort('error_rate')} className="px-4 py-3 cursor-pointer hover:text-white select-none font-sans font-medium">
                   Error Rate{sortIndicator('error_rate')}
                 </th>
               </tr>
@@ -184,20 +181,20 @@ export default function Endpoints() {
               {filteredEndpoints.length > 0 ? (
                 filteredEndpoints.map((ep, idx) => (
                   <tr key={idx} className="hover:bg-[#1d202a] transition-colors">
-                    <td className="px-4 py-2.5 font-medium text-[#e6e8f0]">{ep.endpoint}</td>
-                    <td className="px-4 py-2.5 text-[#d4d7e3] tabular-nums">{ep.request_count}</td>
-                    <td className="px-4 py-2.5 text-[#d4d7e3] tabular-nums">
+                    <td className="px-4 py-3 font-medium text-[#e6e8f0]">{ep.endpoint}</td>
+                    <td className="px-4 py-3 text-[#d4d7e3] tabular-nums">{ep.request_count}</td>
+                    <td className="px-4 py-3 text-[#d4d7e3] tabular-nums">
                       {Math.round(Number(ep.avg_response_time || 0))}ms
                     </td>
-                    <td className="px-4 py-2.5 text-[#fbbf24] font-semibold tabular-nums">
+                    <td className="px-4 py-3 text-[#fbbf24] font-semibold tabular-nums">
                       {Math.round(Number(ep.p95_response_time || 0))}ms
                     </td>
-                    <td className="px-4 py-2.5 text-[#d4d7e3] tabular-nums">
+                    <td className="px-4 py-3 text-[#d4d7e3] tabular-nums">
                       {Math.round(Number(ep.p99_response_time || 0))}ms
                     </td>
-                    <td className="px-4 py-2.5">
+                    <td className="px-4 py-3">
                       <span
-                        className={`px-1.5 py-0.5 rounded-sm text-[11px] ${
+                        className={`px-2 py-0.5 rounded-sm text-xs ${
                           Number(ep.error_rate) > 0
                             ? 'bg-[#f87171]/10 text-[#f87171] border border-[#f87171]/30'
                             : 'text-[#666b80]'
