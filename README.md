@@ -2,6 +2,9 @@
 
 API observability, latency analytics, anomaly detection, and incident management platform built with Node.js, Express, PostgreSQL, and React.
 
+**Live App**: https://metricspulse-blond.vercel.app  
+**Backend API**: https://metricspulse-api.vercel.app
+
 ---
 
 ## Overview
@@ -25,7 +28,7 @@ React Dashboard ◀────────────(JWT Auth / REST API)─�
 - **Event Ingestion & Filtering**: Validates `camelCase` and `snake_case` payloads, supports environment tagging, and provides searchable, paginated event logs.
 - **PostgreSQL Analytics Engine**: Computes `P50`, `P95`, and `P99` response times natively via `PERCENTILE_CONT`, along with environment breakdowns and adaptive timeseries bucketing (`minute`, `hour`, `day`).
 - **Anomaly Detection & Alert Rules**:
-  - Background monitor (60s interval) and on-demand scans compare the last 15 minutes against a 24-hour rolling baseline for P95 latency spikes, error surges, and traffic spikes.
+  - Background monitor (60s interval in long-running server mode) and on-demand scans compare the last 15 minutes against a 24-hour rolling baseline for P95 latency spikes, error surges, and traffic spikes.
   - Configurable per-project alert rules (`error_rate`, `p95_latency`) with enable/pause controls and duplicate incident suppression.
 - **Incident Lifecycle & AI Investigation**:
   - Tracks incidents through `open` → `acknowledged` → `resolved` with immutable telemetry snapshots.
@@ -56,7 +59,10 @@ MetricsPulse/
 │   │   ├── routes/        # Express route definitions
 │   │   ├── services/      # Analytics, anomaly detection, alerts, AI investigation
 │   │   ├── utils/         # Hashing, JWT, project access helper
-│   │   └── validators/    # Ingestion payload validation
+│   │   ├── validators/    # Ingestion payload validation
+│   │   ├── app.js         # Express app & lazy serverless DB initialization
+│   │   ├── index.js       # Vercel Express serverless entrypoint
+│   │   └── server.js      # Local / Render HTTP server & 60s monitoring loop
 │   └── tests/             # End-to-end integration suite (37 tests)
 ├── frontend/
 │   ├── src/
@@ -107,7 +113,7 @@ The dashboard runs on `http://localhost:5173`.
 Send request metrics from any service using a project API key:
 
 ```bash
-curl -X POST http://localhost:5000/api/v1/ingest \
+curl -X POST https://metricspulse-api.vercel.app/api/v1/ingest \
   -H "Authorization: Bearer mp_live_your_api_key" \
   -H "Content-Type: application/json" \
   -d '{
@@ -125,7 +131,7 @@ curl -X POST http://localhost:5000/api/v1/ingest \
 app.use((req, res, next) => {
   const start = Date.now();
   res.on("finish", () => {
-    fetch("http://localhost:5000/api/v1/ingest", {
+    fetch("https://metricspulse-api.vercel.app/api/v1/ingest", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${process.env.METRICSPULSE_API_KEY}`,
@@ -148,8 +154,9 @@ app.use((req, res, next) => {
 
 ## Deployment
 
-### Backend & Database (Render)
-`render.yaml` defines both the PostgreSQL instance (`metricspulse-db`) and the Node web service (`metricspulse-api`). Connect the repository in Render via **New → Blueprint** and set `FRONTEND_URL` (and optionally `GEMINI_API_KEY`). Schema tables are initialized automatically at boot via `initDb()`.
+### Vercel (Frontend + Backend)
+- **Backend (`metricspulse-api`)**: Deployed from `backend/` using Vercel's Express preset (`src/index.js`). Required environment variables: `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, and optionally `GEMINI_API_KEY`. Schema tables are created automatically on the first request via `initDb()`.
+- **Frontend (`metricspulse`)**: Deployed from `frontend/` (`vite` + `frontend/vercel.json` SPA rewrites) with `VITE_API_URL` pointing to the backend `/api` base URL.
 
-### Frontend (Vercel)
-Import the repository in Vercel with **Root Directory** set to `frontend`, configure `VITE_API_URL=https://<your-backend>.onrender.com/api`, and deploy.
+### Render (Alternative Backend + PostgreSQL)
+`render.yaml` defines both a managed PostgreSQL instance (`metricspulse-db`) and a Node web service (`metricspulse-api`) running `src/server.js` (including the 60-second background monitoring loop). Connect the repository via **New → Blueprint** and set `FRONTEND_URL` (and optionally `GEMINI_API_KEY`).
